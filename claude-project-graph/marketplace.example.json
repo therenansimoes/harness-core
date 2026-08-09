@@ -1,0 +1,15 @@
+{
+  "name": "project-graph",
+  "owner": {
+    "name": "CHANGE ME",
+    "url": "https://github.com/CHANGE-ME"
+  },
+  "plugins": [
+    {
+      "name": "project-graph",
+      "source": "./",
+      "description": "Durable project knowledge graph for Claude Code: an append-only triple store, a skill that reads it before touching code and writes to it after learning something, mapping and review subagents, and a session-start digest hook.",
+      "version": "1.0.0"
+    }
+  ]
+}

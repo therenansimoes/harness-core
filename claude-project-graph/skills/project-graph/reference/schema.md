@@ -71,8 +71,13 @@ gets cargo-culted forward long after the constraint is gone.
 
 ## Query recipes
 
+Set `G` to this skill's own `scripts/graph.py` — `.claude/skills/project-graph/`
+for a project install, `~/.claude/skills/project-graph/` for a user install, or
+the plugin's cached directory for a plugin install. Always run from the repo
+root, so the store resolves to `.claude/graph/triples.jsonl`.
+
 ```bash
-G="python3 .claude/skills/project-graph/scripts/graph.py"
+G="python3 <this-skill-dir>/scripts/graph.py"
 
 # Blast radius: what sits downstream of a component I am about to change
 $G neighbors "Redis Cache" --depth 2

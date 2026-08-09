@@ -5,8 +5,11 @@ one. Graph Engineering connects them all"](https://x.com/noisyb0y1/status/208536
 rebuilt on what Claude Code actually ships in August 2026, with the source's
 citations checked.
 
-Everything here is a template. Copy `templates/` into a project; nothing in this
-directory is active configuration for `harness-core` itself.
+This is the reasoning behind the plugin in this folder. For installation only,
+[`README.md`](./README.md) is shorter and enough — start there.
+
+Nothing in this folder is active configuration for `harness-core` itself; it is
+a self-contained plugin that happens to be hosted here.
 
 > **Name collision warning.** This repo's `skills/*.md` is the *harness* skill
 > registry — application domain data, not Claude Code config. Claude Code skills
@@ -91,47 +94,32 @@ and a graph you can read in a `git diff` is one the team will actually trust.
 
 ### Step 1 — install the skill
 
-Pick the distribution path that matches "every new project" for you.
+Three distribution paths, covering different execution environments. Full
+commands are in [`README.md`](./README.md); this is how to choose.
 
-**A. Personal — every project on your machine.** Simplest, and invisible to
-teammates and cloud sessions:
+**A. Plugin + marketplace — a team, versioned.** One catalog, one install line,
+updates by `git push`. The right default when more than one person works on
+these repos:
 
-```bash
-mkdir -p ~/.claude/skills
-cp -r docs/graph-engineering/templates/project-graph ~/.claude/skills/
+```
+/plugin marketplace add therenansimoes/harness-core
+/plugin install project-graph@renan-tools
 ```
 
-**B. Plugin + marketplace — a team, versioned.** The right answer if more than
-one person works on these repos. Assemble the plugin and publish it in a git
-repo you control:
+The catalog lives at the repo **root** (`.claude-plugin/marketplace.json`) —
+that location is fixed by Claude Code — and points at `./claude-project-graph`.
+Plugin skills are namespaced: `/project-graph:project-graph`.
 
-```bash
-mkdir -p project-graph-plugin/{skills,agents,hooks}
-cp -r docs/graph-engineering/templates/plugin/.claude-plugin project-graph-plugin/
-cp -r docs/graph-engineering/templates/project-graph  project-graph-plugin/skills/
-cp    docs/graph-engineering/templates/agents/*.md    project-graph-plugin/agents/
-cp    docs/graph-engineering/templates/hooks/hooks.json project-graph-plugin/hooks/
+**B. Personal — every project on your machine.** `./install.sh` copies the skill
+and subagents into `~/.claude/` and merges the hook into your `settings.json`.
+Simplest, and invisible to teammates and to cloud sessions.
 
-claude --plugin-dir ./project-graph-plugin      # test locally first
-claude plugin validate ./project-graph-plugin
-```
+**C. Committed to the project — required for anything unattended.** Cloud
+sessions and [routines](https://code.claude.com/docs/en/routines) do **not**
+read `~/.claude/skills/` from your machine. `./install.sh --project` writes into
+the repo's `.claude/`; commit the result.
 
-Then publish it in a marketplace repo and have each project opt in from its own
-`.claude/settings.json`, so cloning the repo is all a new machine needs. Plugin
-skills are namespaced: `/project-graph:project-graph`.
-
-**C. Committed to the project — required for cloud sessions.** Cloud sessions
-and [routines](https://code.claude.com/docs/en/routines) do **not** read
-`~/.claude/skills/` from your machine. If anything runs unattended, the skill
-has to be in the repo or in a repo-declared plugin:
-
-```bash
-mkdir -p .claude/skills
-cp -r docs/graph-engineering/templates/project-graph .claude/skills/
-git add .claude/skills/project-graph && git commit -m "Add project-graph skill"
-```
-
-Most teams want **B for humans and C for automation**, and that is not
+Most teams want **A for humans and C for automation**, and that is not
 redundant — they cover different execution environments.
 
 ### Step 2 — seed the graph
@@ -157,24 +145,22 @@ git commit -m "Seed project knowledge graph"
 ### Step 3 — surface the graph at session start
 
 Without this the graph is opt-in and gets forgotten. The hook prints a digest
-into context at session start for a few dozen tokens:
+into context at session start for a few dozen tokens. All three install paths
+set it up for you; the placement differs and is worth knowing:
 
-```bash
-mkdir -p .claude/hooks
-cp docs/graph-engineering/templates/hooks/hooks.json .claude/hooks/
-```
+- **Plugin install:** ships as `hooks/hooks.json` at the plugin root and is
+  picked up automatically.
+- **`install.sh`:** merges the same object into the `hooks` key of your
+  `settings.json`. Standalone hooks live in `settings.json` — there is no
+  `.claude/hooks/hooks.json` outside a plugin.
 
-Merge that `hooks` object into `.claude/settings.json` (standalone install) or
-ship it in the plugin's `hooks/hooks.json` (plugin install). It is a `|| true`
-one-liner, so a missing graph or missing `python3` degrades to silence rather
-than a broken session.
+The command is a `|| true` one-liner, so a missing graph or missing `python3`
+degrades to silence rather than a broken session.
 
 ### Step 4 — subagents, and routing without a proxy
 
-```bash
-mkdir -p .claude/agents
-cp docs/graph-engineering/templates/agents/*.md .claude/agents/
-```
+Both subagents install with the skill. They are ordinary files in
+`.claude/agents/` (or the plugin's `agents/`), so edit them freely:
 
 | Agent | Model | Effort | Why |
 | ----- | ----- | ------ | --- |
@@ -225,20 +211,26 @@ whether to keep one running.
 
 ### Step 6 — the per-new-project checklist
 
-Once the skill is installed via A or B, standing up a new project is:
+Once the plugin is installed (path A), the skill, subagents, and hook are
+already present in every project. Standing up a new repo is then:
 
 ```bash
 # 1. Context files (once per repo)
 claude          # then: /init      → writes CLAUDE.md
 
 # 2. Seed the graph  (Step 2 prompt above)
-# 3. Hook + agents
-mkdir -p .claude/hooks .claude/agents
-cp docs/graph-engineering/templates/hooks/hooks.json .claude/hooks/
-cp docs/graph-engineering/templates/agents/*.md      .claude/agents/
 
-# 4. Commit — the graph is a shared asset
-git add .claude CLAUDE.md && git commit -m "Bootstrap project graph + agents"
+# 3. Commit — the graph is a shared asset
+git add .claude/graph CLAUDE.md && git commit -m "Bootstrap project graph"
+```
+
+If the repo also runs unattended work, add path C so cloud sessions and routines
+see the skill too:
+
+```bash
+git clone https://github.com/therenansimoes/harness-core.git /tmp/pg
+/tmp/pg/claude-project-graph/install.sh --project
+git add .claude && git commit -m "Vendor project-graph for cloud sessions"
 ```
 
 `CLAUDE.md` holds facts that are true every session and cheap to state.
@@ -275,20 +267,30 @@ the database is live; it is what makes graph changes reviewable.
 - **Recording everything.** The failure mode of a knowledge graph is not being
   too small, it is becoming a landfill nobody trusts. Prune.
 
-## 7. Files in this directory
+## 7. Files in this folder
+
+This folder is a complete Claude Code plugin — the layout below is the one
+Claude Code expects, so it loads as-is with `--plugin-dir` or from a marketplace.
 
 ```
-docs/graph-engineering/
-├── README.md                              this manual
-└── templates/
-    ├── project-graph/                     the skill — copy to .claude/skills/
-    │   ├── SKILL.md                       when to read and write the graph
-    │   ├── reference/schema.md            predicates, record shape, query recipes
-    │   └── scripts/graph.py               the triple store (stdlib only)
-    ├── agents/{explorer,reviewer}.md       subagents with model routing
-    ├── hooks/hooks.json                   SessionStart digest
-    └── plugin/.claude-plugin/plugin.json  manifest for team distribution
+claude-project-graph/
+├── README.md                        install instructions — the link you share
+├── MANUAL.md                        this document
+├── install.sh                       no-marketplace installer (user or project scope)
+├── marketplace.example.json         catalog for when this moves to its own repo
+├── .claude-plugin/plugin.json       plugin manifest
+├── skills/project-graph/
+│   ├── SKILL.md                     when to read and write the graph
+│   ├── reference/schema.md          predicates, record shape, query recipes
+│   └── scripts/graph.py             the triple store (stdlib only)
+├── agents/{explorer,reviewer}.md    subagents with model routing
+└── hooks/hooks.json                 SessionStart digest
 ```
+
+The marketplace catalog that makes `/plugin marketplace add` work is the one
+file that cannot live here — Claude Code only reads it from a repo root, so it
+sits at `harness-core/.claude-plugin/marketplace.json` and points back at this
+folder.
 
 ## Sources
 

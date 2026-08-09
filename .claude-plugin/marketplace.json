@@ -1,0 +1,19 @@
+{
+  "name": "renan-tools",
+  "description": "Claude Code plugins maintained by Renan Simões.",
+  "owner": {
+    "name": "Renan Simões",
+    "url": "https://github.com/therenansimoes"
+  },
+  "plugins": [
+    {
+      "name": "project-graph",
+      "source": "./claude-project-graph",
+      "description": "Durable project knowledge graph for Claude Code: an append-only triple store, a skill that reads it before touching code and writes to it after learning something, mapping and review subagents, and a session-start digest hook.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Renan Simões"
+      }
+    }
+  ]
+}
