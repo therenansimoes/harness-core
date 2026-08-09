@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f .claude/graph/triples.jsonl && python3 .claude/skills/project-graph/scripts/graph.py digest --max 8 || true"
+          }
+        ]
+      }
+    ]
+  }
+}
